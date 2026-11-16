@@ -248,3 +248,15 @@
     route answering, startup log clean — and confirm which directory the server
     actually imports from, because a mapped `custom_nodes/` in the workspace is
     not evidence it is on that path (docs/comfyui-ops.md §13).
+63. A band-read and the page write must not be separated by folding turns.
+When any assistant turn follows an image read, the proxy trims that image from
+later requests; writing a page JSON more than one turn after its bands arrived
+means transcribing from folded memory. Observed failure: a block quote gained
+seven fabricated continuation lines and two real paragraphs migrated to the
+wrong page — every line looked plausible, and the internal asserts stayed
+green because they only check line-table vs text consistency. Rule: read a
+page's strip batch, then write that page in the immediately following turn.
+Re-read long pages as ~8-line overlapping strips (never 640-px bands), and
+audit page TAILS first — tail reconstruction after fatigue is where drift
+lives. A grid-row parity check (ink-row profile vs model line count) makes
+the class mechanically visible; the assert cannot.
