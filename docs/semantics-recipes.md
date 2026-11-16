@@ -179,6 +179,12 @@ never change text or add punctuation between items.
 - Sidebar: `Aside` (2.0 role; UA-1: `Sect` + note in STYLE-GUIDE).
 - Epigraph/poem quotes: `BlockQuote`; line breaks preserved via same
   line-table machinery; attribution = plain `P` inside the BlockQuote.
+- BlockQuote (VERIFIED ua2, first real build): set `"role":"BlockQuote"` on a
+  para block; the engine emits `BlockQuote > P` — veraPDF Table 5
+  (BlockQuote-Span-1) REJECTS direct text/Span children (soft-hyphen
+  ActualText Spans included), so the inner P wrapper is mandatory. Caption
+  lines under a figure = plain `P` blocks after the figure in the same grid
+  flow (standalone `Caption` role is not valid outside Table).
 
 ## Roundtrip & text rules (unchanged)
 - Extraction equality is asserted against the page JSONs (`--book` flag:

@@ -103,7 +103,7 @@ def split_lines(visual, hard=()):
 
 _ABBR = re.compile(
     r"(?i)\b(?:i\.e|e\.g|cf|vs|etc|pp|vol|no|mr|mrs|dr|st|jr|sr|u\.s|n\.e\.a|"
-    r"d\.c|inc|ltd|prof)\.\s+[a-z]")
+    r"d\.c|inc|ltd|prof|p)\.\s+[a-z]")
 
 
 def _punct_guard(text, bid):
@@ -171,6 +171,9 @@ class Block:
             if " ".join(b["lines"]) != stripped:
                 raise SystemExit(f"{self.id}: heading lines != text")
             self.lines, self.st = b["lines"], st
+            szs = b.get("sizes")
+            self.line_sizes = (list(szs) + [None] * len(b["lines"]))[:len(b["lines"])] \
+                if szs else [None] * len(b["lines"])
             pos, lst = 0, []
             for ln in self.lines:
                 lst.append(st[pos:pos + len(ln)])
@@ -291,6 +294,7 @@ class Typesetter:
             LIST_WRAP_EM=float(g.get("list_wrap_em", 2.6)),
             LIST_BULLET_EM=float(g.get("list_bullet_em", 3.35)),
             BULLET_TIGHT=float(g.get("bullet_tight", 0.12)),
+            HDR_EDGE=str(g.get("header_edge", "top")),
             hscale_min=float(g.get("hscale_min", 0.88)))  # legacy key: ignored, Tz forbidden
         try:
             self.root = semanticore_bootstrap.find_root()
@@ -534,9 +538,11 @@ class Typesetter:
         for li, ln in enumerate(blk.lines):
             stl = blk.line_st[li]
             gline = (blk.raw.get("gaps") or {}).get(str(li))
+            lsize = float(blk.line_sizes[li]) if getattr(blk, "line_sizes", None) \
+                and blk.line_sizes[li] else size
             ind = float((blk.raw.get("indents") or [0] * len(blk.lines))[li])
             nat = sum(self.fonts[style_at(stl, k)].w(ch)
-                      for k, ch in enumerate(ln)) * size / 1000.0
+                      for k, ch in enumerate(ln)) * lsize / 1000.0
             if nat > colw_eff - ind + 0.5:
                 raise SystemExit(
                     f"{blk.id}: heading line {li!r} too wide ({nat:.0f}pt > "
@@ -546,8 +552,8 @@ class Typesetter:
                 else colx + (colw_eff - nat) / 2.0
             ypt = base + li * lead
             yy = g["PH"] - ypt
-            rect = (colx + ind - 1, yy - size * 0.33,
-                    colx + colw_eff + 1, yy + size * 0.62, blk.id)
+            rect = (colx + ind - 1, yy - lsize * 0.33,
+                    colx + colw_eff + 1, yy + lsize * 0.62, blk.id)
             self._check_rect(pi, rect, blk.id)
             w.begin(pi, he)
             gidx = 0
@@ -565,19 +571,23 @@ class Typesetter:
                         j += 1
                     seg = word[k:j]
                     disp = seg + (" " if (j == len(word) and tail_sp) else "")
-                    w.show(pi, RES[sty], size, xx, yy, [(disp, 0.0)])
-                    xx += self.tw(seg, sty, size)
+                    w.show(pi, RES[sty], lsize, xx, yy, [(disp, 0.0)])
+                    xx += self.tw(seg, sty, lsize)
                     k = j
                 pos += len(word)
                 if n < len(words) - 1:      # the space
                     spw = (float(gline[gidx]) if gline and gidx < len(gline)
                            else self.fonts[style_at(stl, pos)].w(" ")
-                           * size / 1000.0)
+                           * lsize / 1000.0)
                     if gline and gidx < len(gline):
                         gidx += 1
                     pos += 1
                     x = xx + spw
             w.end(pi)
+        if blk.raw.get("rule") == "below":
+            lastb = base + (len(blk.lines) - 1) * lead
+            self._rule(blk, pi, colx, "below",
+                       g["PH"] - lastb - size * 0.35 - 1.5)
         rows = blk.rows if blk.rows else max(
             1, int((len(blk.lines) - 1) * lead / g["PITCH"] + 1.6))
         self.line_ptr[pi] = first + rows
@@ -805,6 +815,14 @@ class Typesetter:
             else:
                 # UA-1: Annot is standard in 1.7; keep the simple container
                 note_outer = pe = Elem("Annot")
+        elif role == "BlockQuote":
+            # WTPDF Table 5 (BlockQuote-Span-1): BlockQuote may not carry
+            # direct text/Span children; content rides an inner P.
+            if self.ua_part >= 2:
+                note_outer = Elem("BlockQuote")
+                pe = Elem("P")
+            else:
+                pe = Elem(role)
         else:
             pe = Elem(role)
         doc.add(note_outer if note_outer is not None else pe)
@@ -1280,6 +1298,8 @@ class Typesetter:
                            max((pg.get("running_head") or "" for pg in self.pages),
                                key=len) or " "))
         for n, pg in enumerate(self.pages):
+            if pg.get("no_furniture"):   # chapter openers print no furniture
+                continue
             title, folio = pg.get("running_head"), str(pg.get("folio", ""))
             if not (title or folio):
                 continue
@@ -1300,21 +1320,35 @@ class Typesetter:
             pi = self.idx[n]
             colx = g["V_COLX"] if pg.get("side", "v") == "v" else g["R_COLX"]
             y = g["PH"] - g["HDR_BASE"]
+            foot = g["HDR_EDGE"] == "bottom"
+            # Bottom-edge furniture (footers) in this engine's books sets an
+            # inline group on the OUTER edge: verso "folio  title", recto
+            # "title  folio"; folio bold, title roman. Top headers keep the
+            # centered-title + outer-folio header pattern.
+            sty_t = "r" if foot else "b"
             x0 = colx
             twt = 0.0
             if title:
-                twt = self.tw(title, "b", hdr_size)
-                x0 = colx + (g["COL"] - twt) / 2.0
+                twt = self.tw(title, sty_t, hdr_size)
+                x0 = colx + (g["COL"] - twt) / 2.0 if not foot else x0
             fw = self.tw(folio, "b", hdr_size)
-            fx0 = colx if pg.get("side", "v") == "v" else colx + g["COL"] - fw
+            tab = 14.0 if foot else 0.0
+            if foot:
+                if pg.get("side", "v") == "v":
+                    fx0, x0 = colx, colx + fw + tab
+                else:
+                    fx0, x0 = colx + g["COL"] - fw, colx + g["COL"] - fw - tab - twt
+            else:
+                fx0 = colx if pg.get("side", "v") == "v" else colx + g["COL"] - fw
             fx1 = fx0 + fw
             bbox = [min(x0, fx0) - 4, g["PH"] - g["HDR_BASE"] - hdr_size * 0.8,
                     max(x0 + twt, fx1) + 4, g["PH"] - g["HDR_BASE"] + hdr_size * 0.3]
-            w.begin(pi, None, artifact=dict(Type="Pagination",
-                                            Subtype="PageHeader",
-                                            BBox=bbox, Attached=["Top"]))
+            w.begin(pi, None, artifact=dict(
+                Type="Pagination",
+                Subtype="PageFooter" if foot else "PageHeader",
+                BBox=bbox, Attached=["Bottom"] if foot else ["Top"]))
             if title:
-                w.show(pi, RES["b"], hdr_size, x0, y, [(title, 0.0)])
+                w.show(pi, RES[sty_t], hdr_size, x0, y, [(title, 0.0)])
             if folio:
                 w.show(pi, RES["b"], hdr_size, fx0, y, [(folio, 0.0)])
             w.end(pi)
