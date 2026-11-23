@@ -4,8 +4,12 @@
 usage: pdf_probe.py PDF [--page N] [--text]
 
 Prints, per page: the marked-sequence spine (role, mcid, font/size, baseline y,
-decoded text) and the matching structure-element outline. Use when output and
-page model disagree, or to inspect a build you did not create.
+decoded text) and the matching structure-element outline. Artifact-marked
+sections (running furniture, rules) are labelled as such: they are visible on
+the sheet but deliberately absent from the reading order, so any check of
+bottom-edge furniture or printed rules has to read them here rather than
+expecting them in the tagged text. Use when output and page model disagree, or
+to inspect a build you did not create.
 """
 import re
 import sys
@@ -36,9 +40,11 @@ def main():
                        for i in range(0, len(hexstr), 4))
 
     pat = re.compile(
-        r"/(\w+)\s*(?:<<\s*/MCID\s+(\d+)\s*>>)?\s*BDC\b"
-        r"|BT\s+(/\w+)\s+([\d.]+)\s+Tf\s+1 0 0 1\s+([\d.-]+)\s+([\d.-]+)\s+Tm\s+"
-        r"\s*(?:<([0-9A-Fa-f]+)>\s*Tj|\[([^\]]*)\]\s*TJ)", re.S)
+        r"/(?P<role>\w+)\s*<<\s*/MCID\s+(?P<mcid>\d+)\s*>>\s*BDC\b"
+        r"|/(?P<arole>\w+)\s*<<(?P<props>.*?)>>\s*BDC\b"
+        r"|BT\s+(?P<fkey>/\w+)\s+(?P<fsize>[\d.]+)\s+Tf\s+1 0 0 1\s+"
+        r"(?P<tx>[\d.-]+)\s+(?P<ty>[\d.-]+)\s+Tm\s+"
+        r"\s*(?:<(?P<hex>[0-9A-Fa-f]+)>\s*Tj|\[(?P<tj>[^\]]*)\]\s*TJ)", re.S)
     tj_pat = re.compile(r"<([0-9A-Fa-f]+)>|(-?[\d.]+)")
 
     tree = {}
@@ -72,28 +78,32 @@ def main():
         print(f"===== page {i+1} =====")
         cur_role = cur_mc = None
         for m in pat.finditer(data):
-            if m.group(1):
-                cur_role, cur_mc = m.group(1), m.group(2)
+            if m.group("mcid"):
+                cur_role, cur_mc = m.group("role"), m.group("mcid")
                 tag = tree.get(("?", int(cur_mc))) or tree.get((str(i), int(cur_mc))) or ""
                 print(f"[BDC] /{cur_role} MCID {cur_mc}  «{tag}»")
+            elif m.group("arole"):
+                cur_role, cur_mc = m.group("arole"), None
+                print(f"[BDC] /{cur_role} "
+                      f"«{' '.join(m.group('props').split())[:72]}» (not in reading order)")
             else:
-                fkey = m.group(3)
+                fkey = m.group("fkey")
                 fref = page.Resources.Font[fkey]
-                hexs = m.group(7)
+                hexs = m.group("hex")
                 txt = ""
                 if hexs:
                     txt = fdecode(fkey, fref, hexs)
-                elif m.group(8):
+                elif m.group("tj"):
                     parts = []
-                    for hx, num in tj_pat.findall(m.group(8)):
+                    for hx, num in tj_pat.findall(m.group("tj")):
                         if hx:
                             parts.append(fdecode(fkey, fref, hx))
                         elif float(num) < -120:
                             parts.append(" ")
                     txt = "".join(parts)
                 if show_text or cur_role == "Artifact":
-                    print(f"      {m.group(3)}@{m.group(4)} "
-                          f"y={m.group(6)} x={m.group(5)}: {txt[:110]}")
+                    print(f"      {m.group('fkey')}@{m.group('fsize')} "
+                          f"y={m.group('ty')} x={m.group('tx')}: {txt[:110]}")
     return 0
 
 

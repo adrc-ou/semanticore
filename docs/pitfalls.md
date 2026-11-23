@@ -260,3 +260,29 @@ Re-read long pages as ~8-line overlapping strips (never 640-px bands), and
 audit page TAILS first — tail reconstruction after fatigue is where drift
 lives. A grid-row parity check (ink-row profile vs model line count) makes
 the class mechanically visible; the assert cannot.
+64. Reader pen marks masquerade as printed emphasis. A pen box or underline over a
+phrase reads, at transcription speed, like the author stressing it, so the phrase gets {EM|…} and
+the structure tree asserts meaning the page never carried. Observed: four false Em spans on two
+pages of one book, all of them sitting under reader pen; the book's own verbatim record had
+already called one of them roman and the model was never corrected. Rule: every emphasis decision
+is re-read at native resolution against the sheet and justified by glyph slant, never by
+proximity to a mark; then re-derive the count (`--expect Em=N`) from the tree, not from the note.
+Italic-vs-roman is legible at 200 dpi; the pen/print distinction you learned for rules and
+strike-throughs applies here too.
+65. Paragraph-final punctuation is the finest thing you are asked to copy. Comma, period and
+colon differ by a couple of pixels at 200 dpi, and a flattened comma-to-period reads as a clean
+sentence, so no assert and no text-to-text diff can see it — only pixels. Observed: two commas
+shipped as periods on one page. Rule: adjudicate sentence-final marks at >=3x with a control (crop
+a known period and a known comma from the same sheet into the same image and compare), and sweep
+the class by re-reading every block-terminal line. Do not trust a full-page composite for wording
+at all: at 1000 px wide it produced several phantom defects ("dimensions means:", "decine.",
+"hi&her") and hid real ones.
+66. An instrument that cannot say "I could not measure this" becomes a source of false passes.
+The row-parity check reported a comfortable 5.2 pt maximum delta on a page where it had aligned
+81% of the rows using a 109 pt global shift — the column window was too narrow for that sheet's
+skew, so most rows were never paired. Rule: a measuring instrument prints its own coverage and a
+three-way verdict (within tolerance / out of tolerance / low confidence), and a low-confidence page
+is dispositioned visually rather than counted. Corollary for structure probes: marked sections that
+are deliberately excluded from the reading order (running furniture, printed rules) must still
+appear in the dump, labelled as such — otherwise the check for bottom-edge furniture cannot see the
+furniture.

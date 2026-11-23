@@ -2,7 +2,11 @@
 """Row-parity instrument: monotone DP alignment of render baselines vs scan ink rows.
 Filters thin rule rows (<5px ink height) and the furniture band. Prints the
 worst contiguous run of deltas per block boundary so row_gap fixes read off
-directly. Usage: lineparity.py SCAN PAGE_BOX_X,Y,W,H PDF PAGE COLX_PX
+directly, then a verdict line: WITHIN TOLERANCE / OUT OF TOLERANCE /
+LOW-CONFIDENCE. LOW-CONFIDENCE means the alignment itself is not trustworthy on
+that sheet (a narrow column window over skewed or pen-marked print does that),
+and it must never be read as a pass — widen the window or sign the page off
+visually. Usage: lineparity.py SCAN PAGE_BOX_X,Y,W,H PDF PAGE COLX_PX [WIDTH_PX]
 """
 import sys
 import numpy as np
@@ -11,9 +15,10 @@ import pymupdf
 
 scan, box, pdf, page = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
 COLX = float(sys.argv[5])
+WIN = float(sys.argv[6]) if len(sys.argv) > 6 else 50.0
 x, y, w, h = map(float, box.split(","))
 S = 200 / 72
-sx0, sx1 = int(COLX) - 2, int(COLX) + 48          # page_box is already in scan px
+sx0, sx1 = int(COLX) - 2, int(COLX) - 2 + int(WIN)   # page_box is already in scan px
 a = np.asarray(Image.open(scan).convert("L")).astype(np.int32)
 dark = (a == 0)[:, sx0:sx1]
 prof = dark.sum(axis=1)
@@ -91,10 +96,38 @@ while i > 0 or j > 0:
     elif b == 2: i -= 1
     else: j -= 1
 pairs.reverse()
-print(f"# {scan.split('/')[-1]} p{page}: render={NR} scan={NS} shift={shift:.1f}")
+print(f"# {scan.split('/')[-1]} p{page}: render={NR} scan={NS} shift={shift:.1f} window={WIN:.0f}px")
 prev = None
+deltas = []
+steps = 0
 for i, j in pairs:
     d = sc[j] - (rend[i] + shift)
+    deltas.append(abs(d))
     step = "" if prev is None or abs(d - prev) < 4 else "  <== STEP"
+    if step: steps += 1
     print(f"  r{rend[i]:7.1f}  s{sc[j]:7.1f}  d{d:+6.1f}  {lines[i][1][:50]}{step}")
     prev = d
+
+if not deltas:
+    sys.exit("# verdict: LOW-CONFIDENCE — no rows aligned; this run decides nothing")
+cov = len(pairs) / max(1, min(NR, NS))
+mx = max(deltas)
+run = mxrun = 0
+for d in deltas:
+    run = run + 1 if d >= 8 else 0
+    mxrun = max(mxrun, run)
+big14 = sum(1 for d in deltas if d >= 14)
+print(f"# summary: pairs={len(pairs)}/{min(NR, NS)} coverage={cov:.2f} max|d|={mx:.1f} "
+      f"steps={steps} rows>=14pt={big14} longest_run>=8pt={mxrun}")
+# An alignment that matched only part of the page, or that needed a large global
+# shift to do it, says nothing about layout fidelity — say so instead of printing
+# a small max delta that a reader would take for a pass.
+if cov < 0.85 or abs(shift) >= 30:
+    v = (f"LOW-CONFIDENCE — only {cov:.0%} of rows aligned, global shift {shift:.1f}pt; "
+         f"this run cannot decide row parity (widen the column window, or sign the page off visually)")
+elif big14 or mx >= 8:
+    v = (f"OUT OF TOLERANCE — max|d|={mx:.1f}pt, {big14} rows at >=14pt, "
+         f"longest run >=8pt = {mxrun}")
+else:
+    v = f"WITHIN TOLERANCE — max|d|={mx:.1f}pt on {len(pairs)} aligned rows, no sustained offset"
+print("# verdict: " + v)
