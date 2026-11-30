@@ -37,9 +37,21 @@ def _json(payload, status=200):
 
 
 def queue_state():
-    """(busy, detail). Unknown queue state counts as busy — safer for a reboot."""
+    """(busy, detail). Unknown queue state counts as busy — safer for a reboot.
+
+    Accessor names have moved across ComfyUI versions (get_queue, then
+    get_current_queue, then plain attributes), so try each shape and fall
+    back to conservative-busy only if none match.
+    """
+    pq = getattr(PromptServer.instance, "prompt_queue", None)
     try:
-        running, pending = PromptServer.instance.prompt_queue.get_queue()
+        if hasattr(pq, "get_current_queue"):
+            running, pending = pq.get_current_queue()
+        elif hasattr(pq, "get_queue"):
+            running, pending = pq.get_queue()
+        else:
+            running = list(pq.currently_running.values())
+            pending = list(pq.queue)
         return (bool(running or pending),
                 {"running": len(running), "pending": len(pending)})
     except Exception as exc:  # pragma: no cover - depends on server internals
