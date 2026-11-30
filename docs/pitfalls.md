@@ -297,3 +297,13 @@ under `evidence/` with a COMMANDS.txt. Corollary: a crop is a *window*, not a cl
 photographed sheets sit at a slightly different scale and skew from the page grid, so widen the
 window and identify the line from its words. Same lesson as #63: the durable artifact of a sight
 judgment is a re-runnable recipe plus a written observation, never the pixels.
+68. Semantic coherence is evidence about glyphs, and pixel confidence is not immunity. A mark read at
+4-5x as a comma can still be wrong when the pen underline on the same line crosses the baseline right
+after the final letter — the artifact a comma tail looks exactly like. The tell was not visual at all:
+a comma cannot end a paragraph, and the next block began capitalised and indented. Rule: run the P7
+semantic pass over the extracted text after the gates, and when it flags a mark, treat that as a
+demand to re-read the glyph with the pen stroke excluded (or to prefer the candidate that produces
+grammatical prose if the glyph is genuinely indeterminate) rather than as a licence to edit prose to
+suit the pixels. Corollary: a "fix" that survives the pixel check but breaks the sentence has not been
+verified, only moved.
+

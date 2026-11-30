@@ -220,6 +220,49 @@ P6.5 V-pass — verbatim verification (per book; SHIPS ONLY IF COMPLETE)
     check internal consistency of a transcription that may itself be
     wrong. Rebuild + full validation after any fix.
 
+P7 Semantic pass — content coherence (per book; AFTER all gates pass; SHIPS ONLY IF COMPLETE)
+    Read the REMEDIATED TEXT ITSELF — extraction, not pixels — in reading order, page by page, as
+    a reader would, and ask only: does this make sense? This is deliberately NOT another
+    scan-vs-text diff (that is P6.5). It is the check that everything the earlier phases decided
+    composes into coherent, internally consistent prose; a page can match its scan glyph-for-glyph
+    and still be nonsense, and a misread glyph usually announces itself here first.
+    Four questions, in order:
+    1. Punctuation and sense. Does every sentence-terminal mark yield a grammatical, coherent
+       reading? A period that severs a dependent clause, a comma where the sentence has already
+       closed, a colon with nothing to introduce. When a mark reads wrong: look it up in the
+       ambiguity record (ISSUES.md rows, [sic] roster, STYLE-GUIDE deviations) to see whether that
+       glyph was flagged as uncertain during transcription. If it was, prefer the alternative
+       candidate the record lists that makes the sentence read correctly. If it was not, treat it
+       as a possible misread and settle it with a narrow native-resolution strip before changing
+       anything. P7 is AUTHORIZED to correct in place — edit the page JSON, rebuild, re-validate —
+       without rolling the book back through earlier phases; a correction here is logged as a
+       defect row, not as a reopened phase.
+    2. Spelling, above all proper names. Cluster names across the document; two spellings of one
+       person, place, work or organisation means at least one is wrong. Decide which is correct
+       from the text itself (cited works, dates, co-mentions, role in the sentence), then from the
+       ambiguity record, then a native-resolution strip, then — only if still unresolved — a web
+       search. Web search discipline: names collide, so confirm the subject is the same person
+       (field, era, affiliation, the work being cited) before believing a hit, prefer primary or
+       scholarly sources over listings, and record what was consulted and why it was believed.
+       Then update EVERY reference to agree. An inconsistency the source itself printed stays and
+       must appear in the [sic] roster — this step resolves our errors, not the author's.
+    3. Cross-references within the document: in-text citations vs the reference strings
+       (author/year agreement), enumeration sequences that stop short, "as shown in Figure 2"
+       with no Figure 2, note markers without notes, heading text that does not describe the body
+       it introduces, quoted material whose attribution contradicts the surrounding prose.
+    4. Plain readability: sentences that do not parse, number and agreement breaks at block joins
+       (the classic symptom of a mis-assembled cross-page paragraph), doubled or dropped words at
+       line joins, an abbreviation expansion that reads as content.
+    Delegation: this pass is TEXT work, so flagging may be farmed out to text-only verifiers (no
+    images), which is the right use of a swarm; the corrections stay single-writer. Reading the
+    extracted text aloud to a fresh agent that has never seen the book is a cheap way to find what
+    the author of the transcription cannot any more.
+    Output: SEMANTIC.md in the job dir — every passage flagged, what was checked, the decision, and
+    the authority used (record / strip / web). Content-level findings become REVIEW.md claims and
+    new CHECKLIST items, each closed the usual way. Rebuild + full validation + the P6.5 re-read of
+    any line this pass touches: a semantic "fix" that contradicts the scan is a transcription
+    problem, and the scan wins.
+
 ## Scaling rules (hundreds of pages)
 
 - P2 transcription is MAIN-AGENT VISION WORK: page by page, in-session —

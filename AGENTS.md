@@ -115,7 +115,16 @@ Work from that model:
    candidate viewed at native res against the class rubric; text-over-art
    contrast ≥4.5:1; handwriting/stickers excluded,
    ledgers in IMAGES.md.
-9. **Verbatim, navigable, faithful, structured, measured** — when triaging
+9. **The content must read as sense, not only as a match** — after the gates
+   pass, run the P7 semantic pass on the extracted text: punctuation that
+   yields ungrammatical sentences, proper names spelled two ways in one
+   document, citations that disagree with their own reference strings,
+   joins that break agreement. A page can be faithful to its scan and still
+   be wrong; the scan wins on wording, but incoherence is where misreads
+   announce themselves. P7 may correct in place (log it, rebuild, re-validate)
+   and may consult the web for a name — after confirming the subject is the
+   right person.
+10. **Verbatim, navigable, faithful, structured, measured** — when triaging
    a new book, hunt each category explicitly on every page; a category
    you did not look for is a category you will ship broken.
 
