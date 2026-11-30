@@ -226,17 +226,37 @@ P7 Semantic pass — content coherence (per book; AFTER all gates pass; SHIPS ON
     scan-vs-text diff (that is P6.5). It is the check that everything the earlier phases decided
     composes into coherent, internally consistent prose; a page can match its scan glyph-for-glyph
     and still be nonsense, and a misread glyph usually announces itself here first.
-    Four questions, in order:
+    MECHANICAL FIRST. Before reading for feel, run `bin/semantic_scan.py <book-dir>` and clear its
+    section 6: 6a sentences whose grammar commits them to a mark they do not carry (an interrogative
+    that does not end in "?"), 6b parallel series whose members disagree on that mark, 6c a colon or
+    semicolon followed by a capitalised start that neither introduces a quotation nor a list. These
+    are cheap and objective, and they catch the class an eye is worst at: a degraded "?" and a ":"
+    can leave nearly the same ink, while the grammar is not ambiguous at all. A series sets the norm —
+    an outlier in a parallel run is a defect even if its own glyph cannot be read. Reading for feel
+    comes after, because prose that has been read forty times stops being seen, and the agent that
+    made a mark has the strongest motive to explain it.
+    Then ask the four questions, in order:
     1. Punctuation and sense. Does every sentence-terminal mark yield a grammatical, coherent
        reading? A period that severs a dependent clause, a comma where the sentence has already
-       closed, a colon with nothing to introduce. When a mark reads wrong: look it up in the
-       ambiguity record (ISSUES.md rows, [sic] roster, STYLE-GUIDE deviations) to see whether that
-       glyph was flagged as uncertain during transcription. If it was, prefer the alternative
-       candidate the record lists that makes the sentence read correctly. If it was not, treat it
-       as a possible misread and settle it with a narrow native-resolution strip before changing
-       anything. P7 is AUTHORIZED to correct in place — edit the page JSON, rebuild, re-validate —
-       without rolling the book back through earlier phases; a correction here is logged as a
-       defect row, not as a reopened phase.
+       closed, a colon with nothing to introduce, a question that lost its "?". When a mark reads
+       wrong: look it up in the ambiguity record (ISSUES.md rows, [sic] roster, STYLE-GUIDE
+       deviations), and prefer the alternative candidate that makes the sentence read correctly.
+       P7 is AUTHORIZED to correct in place — edit the page JSON, rebuild, re-validate — without
+       rolling the book back through earlier phases; a correction is logged as a defect row, not a
+       reopened phase.
+       PRECEDENCE, because this is where a careful reader goes wrong: "the scan wins on wording"
+       settles WHICH WORDS were printed; it does not license keeping an ungrammatical mark because a
+       high-zoom look appeared to show it. A glyph is indeterminate — and then the grammatically
+       required reading wins and the ambiguity is recorded for the operator — when the shape you are
+       relying on can also be produced by a known confound: a reader-pen stroke crossing the baseline
+       (which is exactly what a comma tail looks like), an overstrike, a degraded face, or two
+       candidates sharing a skeleton (":" / ";" / "?"). Test yourself: if your confidence would
+       survive being told the pen line runs through that spot, you were never reading the glyph.
+       INDEPENDENCE: a prior adjudication counts as evidence only if produced by a different method
+       than the one now in doubt; re-confirming a 4x judgement with the same 4x judgement is not
+       verification. And ONE REVERSAL IS A PATTERN, NOT AN EVENT — once a glyph reading is found
+       wrong, every mark adjudicated by that method, at that zoom, in that session is re-derived
+       mechanically (section 6) instead of being individually re-trusted.
     2. Spelling, above all proper names. Cluster names across the document; two spellings of one
        person, place, work or organisation means at least one is wrong. Decide which is correct
        from the text itself (cited works, dates, co-mentions, role in the sentence), then from the
@@ -253,10 +273,16 @@ P7 Semantic pass — content coherence (per book; AFTER all gates pass; SHIPS ON
     4. Plain readability: sentences that do not parse, number and agreement breaks at block joins
        (the classic symptom of a mis-assembled cross-page paragraph), doubled or dropped words at
        line joins, an abbreviation expansion that reads as content.
-    Delegation: this pass is TEXT work, so flagging may be farmed out to text-only verifiers (no
-    images), which is the right use of a swarm; the corrections stay single-writer. Reading the
-    extracted text aloud to a fresh agent that has never seen the book is a cheap way to find what
-    the author of the transcription cannot any more.
+    Delegation is a GATE, not an option. The agent that transcribed the text cannot read it cold, so
+    at least one fresh TEXT-ONLY reader runs before P7 closes: it receives only the extracted text
+    and is forbidden the scans and every ledger of prior decisions, and it reports what does not read
+    as correct English — grammar-committed marks first, then name variants, then anything that simply
+    does not parse. Cap its scope and its output (a few pages per agent, a list of quotes only): a
+    reader asked to inspect a whole book and produce commentary will overflow its window and return
+    nothing, which is worse than not running it. Its flags land in SEMANTIC.md and each is
+    dispositioned — accepted, or rejected with a reason citing grammar or the ambiguity record, never
+    "I already checked it". P7 does not close without that report on disk. Corrections stay
+    single-writer.
     Output: SEMANTIC.md in the job dir — every passage flagged, what was checked, the decision, and
     the authority used (record / strip / web). Content-level findings become REVIEW.md claims and
     new CHECKLIST items, each closed the usual way. Rebuild + full validation + the P6.5 re-read of

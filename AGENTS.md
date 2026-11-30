@@ -120,10 +120,16 @@ Work from that model:
    yields ungrammatical sentences, proper names spelled two ways in one
    document, citations that disagree with their own reference strings,
    joins that break agreement. A page can be faithful to its scan and still
-   be wrong; the scan wins on wording, but incoherence is where misreads
-   announce themselves. P7 may correct in place (log it, rebuild, re-validate)
-   and may consult the web for a name — after confirming the subject is the
-   right person.
+   be wrong. Run `bin/semantic_scan.py` section 6 first — grammar commits a
+   mark (an interrogative needs "?") and a parallel series sets the norm,
+   which is mechanical and survives a bad glyph. Where a glyph is
+   indeterminate because of a known confound (pen crossing the baseline,
+   overstrike), the grammatical reading wins and the ambiguity is recorded:
+   the scan wins on wording, not on a mark its own ink cannot resolve. P7
+   must include one fresh text-only reader that has never seen the scan or
+   any prior decision, and may not close without its report; it may correct
+   in place (log it, rebuild, re-validate) and may consult the web for a
+   name — after confirming the subject is the right person.
 10. **Verbatim, navigable, faithful, structured, measured** — when triaging
    a new book, hunt each category explicitly on every page; a category
    you did not look for is a category you will ship broken.

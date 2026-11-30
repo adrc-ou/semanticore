@@ -306,4 +306,15 @@ demand to re-read the glyph with the pen stroke excluded (or to prefer the candi
 grammatical prose if the glyph is genuinely indeterminate) rather than as a licence to edit prose to
 suit the pixels. Corollary: a "fix" that survives the pixel check but breaks the sentence has not been
 verified, only moved.
+69. A check written as a suggestion will not happen, and a check with no scope limit will fail loudly.
+Two ways the semantic pass lost a real defect: the phase said its fresh-reader step "may be farmed out
+to verifiers", so the agent that made the marks read its own marks and confirmed them; and when a cold
+reader finally was used, it was handed the whole book and told to report findings, so it filled its
+output budget with commentary and died mid-sentence. Rule: in a phase definition, the independence step
+is a GATE ("does not close without that report on disk"), never an option — the author of an error is
+systematically unable to see it, and agreement from yourself is not evidence. Give cold readers a bounded
+slice, an explicit ignore-list for known artifacts, an explicit do-not-report list for things already
+adjudicated, and a hard line budget with no prose. Cheap, mechanical, judgement-free checks go FIRST
+(grammar-committed punctuation, series consistency, name clustering): they do not get tired, do not get
+attached to their own answers, and they were the ones that would have caught it without any eye at all.
 

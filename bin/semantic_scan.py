@@ -161,3 +161,53 @@ print("###    a misread letter usually makes a word unique, so scan this list fo
 print("###    not a real word, a name, or a listed [sic]")
 for i in range(0, len(rare), 12):
     print("   " + "  ".join(rare[i:i+12]))
+
+# ---------- 6. speech act vs terminal mark ----------
+# A sentence's grammar commits it to a mark: an interrogative takes "?", and sentences in a parallel
+# series take the same mark as each other. This catches marks that are individually plausible but
+# locally wrong — the class a pixel reading is worst at, because a degraded "?" and a ":" can leave
+# almost the same ink, while the grammar is unambiguous.
+WH = r"^(What|When|Where|Which|Who|Whom|Why|How|Is|Are|Was|Were|Do|Does|Did|Can|Could|Will|Would|Should|May|Might|Must|Have|Has|Had)\b"
+ABBR = re.compile(r"\b(?:p|pp|no|vol|e\.g|i\.e|cf|U\.S|Mr|Mrs|Dr|Prof|Inc|Ltd|Jr|Sr|St|approx|dept|est|Fig|ed|eds|D|B)\.\s*$")
+def sentences(text):
+    out, cur = [], ""
+    for tok in re.split(r"(?<=[.!?])\s+", text):
+        if cur and ABBR.search(cur[-14:]):
+            cur = cur + " " + tok; continue
+        if cur: out.append(cur)
+        cur = tok
+    if cur: out.append(cur)
+    return out
+# split on ":" as well, so a clause that ends in a colon reports that mark rather than
+# absorbing the next sentence
+SENTS = [x for x in re.split(r"(?<=[.!?:])\s+", FLAT) if x.strip()]
+print("### 6a. interrogative-form sentences that do not end in '?' (speech-act / mark mismatch)")
+bad = 0
+for k, sent in enumerate(SENTS):
+    m = re.match(WH, sent.strip())
+    if m and not sent.rstrip().endswith("?"):
+        bad += 1
+        print(f"   [s{k}] opens {m.group(1)!r} but ends {sent.rstrip()[-1]!r}: {sent[:130].strip()}")
+if not bad: print("   none")
+print("### 6b. parallel series: same two-word opener, differing terminal marks (the series IS the evidence)")
+runs = defaultdict(list)
+for k, sent in enumerate(SENTS):
+    m = re.match(WH, sent.strip())
+    if m:
+        runs[" ".join(sent.split()[:2]).lower()].append((k, sent.rstrip()[-1]))
+flagged = 0
+for op, ms in sorted(runs.items()):
+    marks = [c for _, c in ms]
+    if len(marks) >= 2 and len(set(marks)) > 1:
+        flagged += 1
+        print(f"   {op!r}: {len(marks)} sentences, marks = {''.join(marks)}  <<< INCONSISTENT "
+              f"(majority {Counter(marks).most_common(1)[0][0]!r} at {[k for k,c in ms if c != Counter(marks).most_common(1)[0][0]]})")
+if not flagged: print("   none")
+print("### 6c. ':' or ';' followed by a capitalised start — legitimate when it introduces a quotation")
+print("###     or a list; flag only where the next words are not that (judge each line)")
+for k, sent in enumerate(SENTS):
+    t = sent.rstrip()
+    if (t.endswith(":") or t.endswith(";")) and k + 1 < len(SENTS):
+        nxt = SENTS[k + 1].strip()
+        if re.match(r"^[A-Z]", nxt) and not re.search(r"(?:wrote|said|follows|following|listed|means|is|are|answers?)[:,]?\s*$", t, re.I) and not re.search(r"\(\d{4}[,;]|&\s|et al", t):
+            print(f"   [s{k}] …{t[-60:]!r}  ==>  {nxt[:60]!r}")
