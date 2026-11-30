@@ -48,10 +48,20 @@ def main():
     tj_pat = re.compile(r"<([0-9A-Fa-f]+)>|(-?[\d.]+)")
 
     tree = {}
+    pidx = {p.objgen: i for i, p in enumerate(pdf.pages)}
 
-    def walk(e):
+    def page_of(e, inherited):
+        pg = e.get("/Pg")
+        if pg is not None:
+            j = pidx.get(getattr(pg, "objgen", None))
+            if j is not None:
+                return j
+        return inherited
+
+    def walk(e, inherited=None):
         k = e.get("/K")
         r = str(e.get("/S", "")).lstrip("/")
+        mine = page_of(e, inherited)
         attrs = " ".join(a for a in ("/ActualText", "/E", "/NS", "/Alt")
                          if e.get(a) is not None)
         mc = []
@@ -59,11 +69,13 @@ def main():
             for it in (k if isinstance(k, Array) else [k]):
                 if isinstance(it, Array) and len(it) == 2:
                     mc.append((int(it[0]), int(it[1])))
-                elif isinstance(it, int):
-                    mc.append(("?", it))
+                elif isinstance(it, int) or getattr(it, "is_integer", False):
+                    mc.append((mine, int(it)))
                 elif hasattr(it, "keys") and str(it.get("/Type", "")) == "/StructElem":
-                    walk(it)
+                    walk(it, mine)
         for pg, m in mc:
+            # keyed by page: mcids restart on every page, so a page-blind key makes one page's
+            # element print another page's role (seen as /Figure tagged «H2» on the cover)
             tree[(str(pg), m)] = f"{r}{' ' + attrs if attrs else ''}"
 
     if "/StructTreeRoot" in pdf.Root:
@@ -80,7 +92,7 @@ def main():
         for m in pat.finditer(data):
             if m.group("mcid"):
                 cur_role, cur_mc = m.group("role"), m.group("mcid")
-                tag = tree.get(("?", int(cur_mc))) or tree.get((str(i), int(cur_mc))) or ""
+                tag = tree.get((str(i), int(cur_mc))) or ""
                 print(f"[BDC] /{cur_role} MCID {cur_mc}  «{tag}»")
             elif m.group("arole"):
                 cur_role, cur_mc = m.group("arole"), None

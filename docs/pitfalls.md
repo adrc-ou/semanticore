@@ -286,3 +286,14 @@ is dispositioned visually rather than counted. Corollary for structure probes: m
 are deliberately excluded from the reading order (running furniture, printed rules) must still
 appear in the dump, labelled as such — otherwise the check for bottom-edge furniture cannot see the
 furniture.
+67. Sight evidence stored as a file is sight evidence you will lose. Working images live in session
+scratch, which is deleted when the stack restarts; a ledger that cites `bands/xyz.png` then asserts
+a verdict whose proof no longer exists, and a later auditor correctly refuses to close the item
+(observed: six dangling citations, two of them underpinning `fixed-verified` rows, discovered only
+because an independent verifier stat-ed the paths). Rule: cite the COMMAND that re-makes the view.
+bin/bandcrop.py takes the artifact, a page and either a located string or a PDF-point band, cuts the
+sheet window again, and prints the exact command that reproduces it; keep the images beside the job
+under `evidence/` with a COMMANDS.txt. Corollary: a crop is a *window*, not a claimed exact line —
+photographed sheets sit at a slightly different scale and skew from the page grid, so widen the
+window and identify the line from its words. Same lesson as #63: the durable artifact of a sight
+judgment is a re-runnable recipe plus a written observation, never the pixels.
